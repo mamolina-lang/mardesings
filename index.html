@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mardesings | Estudio de Alta Costura</title>
+    <meta name="description" content="Mardesings — Sistema interactivo de previsualización de telas sobre moldes de alta costura personalizada.">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Playfair+Display:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
+    
+    <!-- Archivo de estilos externo -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ╔══════════════════════════════════════╗
+     ║        PANTALLA: INICIO             ║
+     ╚══════════════════════════════════════╝ -->
+<section id="inicio" class="pantalla activa">
+    <h1 class="marca-logo">Mardesings</h1>
+    <p class="subtitulo">Estudio de Alta Costura Personalizada</p>
+    <button class="btn-lujo" onclick="irA('atelier')">Entrar al Atelier</button>
+</section>
+
+<!-- ╔══════════════════════════════════════╗
+     ║        PANTALLA: EL ATELIER         ║
+     ╚══════════════════════════════════════╝ -->
+<section id="atelier" class="pantalla">
+    <h2 class="titulo-atelier">El Atelier</h2>
+    <div class="contenedor-carpetas">
+        <div class="carpeta" onclick="abrirCarpeta('bocetos')">
+            <div class="pestana">Bocetos</div>
+            <div class="carpeta-descripcion">Líneas Inclusivas<br>Siluetas Masculinas y Femeninas</div>
+        </div>
+        <div class="carpeta" onclick="abrirCarpeta('prendas')">
+            <div class="pestana">Prendas</div>
+            <div class="carpeta-descripcion">Cortes de Alta Gama<br>Estructuras y Patronaje</div>
+        </div>
+        <div class="carpeta" onclick="abrirCarpeta('telas')">
+            <div class="pestana">Textiles</div>
+            <div class="carpeta-descripcion">Telas Preciosas<br>Caída y Movimiento Natural</div>
+        </div>
+    </div>
+</section>
+
+<!-- ╔══════════════════════════════════════╗
+     ║       PANTALLA: ESTUDIO             ║
+     ╚══════════════════════════════════════╝ -->
+<main id="estudio" class="pantalla">
+
+    <!-- ── Sidebar izquierda ── -->
+    <aside class="sidebar">
+        <button class="btn-volver" onclick="irA('atelier')">← Regresar al Atelier</button>
+        <h3 id="titulo-panel" style="font-family: var(--font-prada); font-size: 1.7rem; margin-bottom: 28px;">Herramientas</h3>
+        <nav id="lista-opciones"></nav>
+    </aside>
+
+    <!-- ── Lienzo central ── -->
+    <section class="lienzo">
+        <div id="tooltip" class="tooltip-atelier hidden">Deslice el cursor para modelar la caída del textil</div>
+
+        <!-- Wrapper con posicionamiento relativo para los overlays -->
+        <div style="position: relative;">
+            <div id="badge-estado"></div>
+
+            <!-- ▼ CONTENEDOR PRINCIPAL DEL FIGURÍN ▼ -->
+            <div id="contenedor-figurin" class="glass-panel">
+
+                <!-- Estado vacío (se oculta al seleccionar boceto) -->
+                <div id="estado-inicio">
+                    <div class="icono-figurin">◈</div>
+                    <p>Lienzo de Creación<br>
+                       <span style="font-size:0.78rem; opacity:0.6;">Seleccione un boceto para comenzar</span>
+                    </p>
+                </div>
+
+                <!-- ══ SVG: MOTOR DE RENDER ══ -->
+                <svg id="svg-figurin" 
+                     viewBox="0 0 350 580" 
+                     preserveAspectRatio="xMidYMid meet"
+                     aria-label="Lienzo interactivo de previsualización de prendas">
+                    
+                    <defs>
+                        <!-- Filtro: sombra suave para la prenda -->
+                        <filter id="filtro-sombra" x="-15%" y="-10%" width="130%" height="125%">
+                            <feDropShadow dx="0" dy="5" stdDeviation="9" flood-color="rgba(0,0,0,0.15)"/>
+                        </filter>
+
+                        <!-- Clip path (se actualiza con cada prenda) -->
+                        <clipPath id="clip-prenda">
+                            <path id="clip-path-el" d=""/>
+                        </clipPath>
+
+                        <!-- Gradiente de iluminación (simula pliegues de luz) -->
+                        <linearGradient id="grad-iluminacion" x1="20%" y1="0%" x2="80%" y2="100%">
+                            <stop offset="0%"   stop-color="white" stop-opacity="0.28"/>
+                            <stop offset="35%"  stop-color="white" stop-opacity="0.06"/>
+                            <stop offset="65%"  stop-color="white" stop-opacity="0.02"/>
+                            <stop offset="100%" stop-color="white" stop-opacity="0.14"/>
+                        </linearGradient>
+
+                        <!-- Gradiente de sombra interna (borde de la prenda) -->
+                        <radialGradient id="grad-sombra-interna" cx="50%" cy="45%" r="55%">
+                            <stop offset="60%" stop-color="black" stop-opacity="0"/>
+                            <stop offset="100%" stop-color="black" stop-opacity="0.18"/>
+                        </radialGradient>
+                    </defs>
+
+                    <!-- CAPA 0 · BASE (reservada para figurín/maniquí) -->
+                    <g id="layer-base"></g>
+
+                    <!-- CAPA 1 · MOLDE DE PRENDA (fill base, visible sin textura) -->
+                    <g id="layer-prenda" style="opacity:0; transition: opacity 0.32s ease;">
+                        <path id="path-prenda" 
+                              d="" 
+                              fill="#F5EEE6"
+                              filter="url(#filtro-sombra)"/>
+                    </g>
+
+                    <!-- CAPA 2 · TEXTURA DE TELA (clipeada al molde) -->
+                    <g id="layer-textura" 
+                       clip-path="url(#clip-prenda)"
+                       style="opacity:0; transition: opacity 0.45s ease;">
+                        <rect id="rect-textura" 
+                              x="-50" y="-50" width="450" height="700" 
+                              fill="none"/>
+                    </g>
+
+                    <!-- CAPA 3 · OVERLAY COLOR (mezcla con textura) -->
+                    <g id="layer-color-overlay" 
+                       clip-path="url(#clip-prenda)"
+                       style="opacity:0; transition: opacity 0.3s ease;">
+                        <rect id="rect-color-overlay" 
+                              x="-50" y="-50" width="450" height="700" 
+                              fill="transparent" 
+                              style="mix-blend-mode: multiply;"/>
+                    </g>
+
+                    <!-- CAPA 4 · ILUMINACIÓN (sheen/pliegues, siempre visible sobre textura) -->
+                    <g id="layer-luz" 
+                       clip-path="url(#clip-prenda)"
+                       style="opacity:0; transition: opacity 0.3s ease; pointer-events:none;">
+                        <rect x="-50" y="-50" width="450" height="700" 
+                              fill="url(#grad-iluminacion)"/>
+                        <rect x="-50" y="-50" width="450" height="700" 
+                              fill="url(#grad-sombra-interna)"/>
+                    </g>
+
+                    <!-- CAPA 5 · CONTORNO (silueta de la prenda) -->
+                    <g id="layer-contorno" style="pointer-events:none;">
+                        <path id="path-contorno" 
+                              d="" 
+                              fill="none" 
+                              stroke="rgba(0,0,0,0.13)" 
+                              stroke-width="1.2" 
+                              stroke-linejoin="round"/>
+                    </g>
+
+                </svg>
+                <!-- ══ /SVG ══ -->
+
+            </div>
+            <!-- /contenedor-figurin -->
+            
+            <div id="panel-info"></div>
+            <div id="hint-teclado">R → Rotar textura &nbsp;·&nbsp; Scroll → Zoom &nbsp;·&nbsp; Esc → Reset</div>
+        </div>
+    </section>
+
+    <!-- ── Sidebar derecha: Paleta de Lujo ── -->
+    <aside class="sidebar" style="width: 240px; border-left: 1px solid rgba(0,0,0,0.05); border-right: none; padding: 36px 28px;">
+        <h3 style="font-family: var(--font-prada); font-size: 1.2rem; margin-bottom: 24px;">Paleta de Lujo</h3>
+        <div id="paleta-colores" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 28px;"></div>
+        
+        <div class="sidebar-sep"></div>
+        
+        <!-- Info de teclado -->
+        <div style="margin-top: auto; padding-top: 20px;">
+            <p class="sidebar-label">Controles</p>
+            <p style="font-size: 0.75rem; color: var(--gris-claro); line-height: 2;">
+                <strong style="color: var(--negro-ebano);">Mouse</strong> → Caída de tela<br>
+                <strong style="color: var(--negro-ebano);">Scroll</strong> → Zoom<br>
+                <strong style="color: var(--negro-ebano);">R</strong> → Rotar textura<br>
+                <strong style="color: var(--negro-ebano);">Esc</strong> → Resetear vista
+            </p>
+        </div>
+    </aside>
+
+</main>
+
+<!-- Archivo de lógica externo -->
+<script src="script.js"></script>
+</body>
+</html>
